@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل توصيل المنظومة الشمسية خطوة بخطوة</title>
+  <style>
+    :root {
+      --bg: #9fd3e8;
+      --panel: #0f1b2d;
+      --panel-2: #162740;
+      --text: #0f172a;
+      --light: #f8fafc;
+      --red: #dc2626;
+      --black: #111827;
+      --accent: #0284c7;
+      --ok: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--panel);
+      color: var(--light);
+    }
+    .bar h1 { margin: 0; font-size: 1rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      background: var(--accent);
+      color: #fff;
+    }
+    button.secondary { background: var(--panel-2); color: var(--light); border: 1px solid #334155; }
+    button.active { background: var(--ok); }
+    .status {
+      margin: 10px auto 0;
+      max-width: 980px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.88);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stage-wrap {
+      max-width: 980px;
+      margin: 12px auto 28px;
+      padding: 0 10px;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      min-height: 540px;
+      background: linear-gradient(180deg, #b6e0f0 0%, #8bc6df 100%);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
+    }
+    svg.wires {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .wire {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1400;
+      stroke-dashoffset: 1400;
+      transition: stroke-dashoffset 0.7s ease, opacity 0.3s ease;
+      opacity: 0.15;
+    }
+    .wire.pos { stroke: var(--red); stroke-width: 5; }
+    .wire.neg { stroke: var(--black); stroke-width: 5; }
+    .wire.wifi { stroke: var(--red); stroke-width: 3.5; stroke-dasharray: 8 6; stroke-dashoffset: 0; opacity: 0; }
+    .wire.done { stroke-dashoffset: 0; opacity: 1; }
+    .wire.wifi.done { opacity: 1; }
+    .node {
+      position: absolute;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .node .label {
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pv-row { top: 4%; left: 4%; right: 4%; display: flex; justify-content: space-between; gap: 8px; position: absolute; z-index: 5; }
+    .pv-card { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .breaker-top { top: 38%; left: 7%; width: 17%; }
+    .inverter { top: 34%; left: 31%; width: 38%; }
+    .wifi { top: 45%; right: 4%; width: 18%; }
+    .battery { bottom: 7%; left: 6%; width: 25%; }
+    .breaker-bot { bottom: 13%; left: 44%; width: 16%; }
+    .loads { bottom: 7%; right: 5%; width: 27%; }
+    .breaker-top.off .switch-bar, .breaker-bot.off .switch-bar { transform: translateY(-4px) rotate(-12deg); }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <h1>شرح توصيل منظومة 3×550W خطوة بخطوة</h1>
+    <div class="controls">
+      <button id="playBtn">تشغيل الشرح</button>
+      <button id="nextBtn" class="secondary">الخطوة التالية</button>
+      <button id="allBtn" class="secondary">إظهار الكل</button>
+      <button id="resetBtn" class="secondary">إعادة</button>
+      <button id="brkBtn" class="secondary">القواطع: مغلقة</button>
+    </div>
+  </header>
+
+  <div class="status">
+    <span id="stepText">الخطوة 0 / 5: اضغط «تشغيل الشرح» أو «الخطوة التالية» لبدء التوصيل.</span>
+    <span id="powerText">القدرة المتوقعة: 1650W (3×550W)</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <svg class="wires" viewBox="0 0 900 1400" preserveAspectRatio="none">
+        <path id="w1" class="wire neg" d="M 185 335 L 185 405 L 340 405 L 340 335" />
+        <path id="w1b" class="wire pos" d="M 450 335 L 450 418 L 635 418 L 635 335" />
+        <path id="w2" class="wire pos" d="M 122 335 L 122 575 L 122 650" />
+        <path id="w2b" class="wire neg" d="M 742 335 L 742 442 L 245 442 L 245 645 L 405 645" />
+        <path id="w3" class="wire wifi" d="M 620 695 L 745 695" />
+        <path id="w4" class="wire pos" d="M 185 1120 L 185 820 L 365 820" />
+        <path id="w4b" class="wire neg" d="M 235 1120 L 235 845 L 365 845" />
+        <path id="w5" class="wire pos" d="M 535 835 L 535 1030" />
+        <path id="w5b" class="wire neg" d="M 535 1230 L 680 1230" />
+      </svg>
+
+      <div class="pv-row">
+        <div class="pv-card" data-info="لوح شمسي 550W (1)">
+          <span class="label">PV 550W</span>
+          <div class="art" data-part="pv"></div>
+        </div>
+        <div class="pv-card" data-info="لوح شمسي 550W (2)">
+          <span class="label">PV Array 550W</span>
+          <div class="art" data-part="pv"></div>
+        </div>
+        <div class="pv-card" data-info="لوح شمسي 550W (3)">
+          <span class="label">PV 550W</span>
+          <div class="art" data-part="pv"></div>
+        </div>
+      </div>
+
+      <div class="node breaker-top" id="brkTop" data-info="قاطع حماية DC قبل العاكس">
+        <span class="label">DC Breaker</span>
+        <div class="art" data-part="breaker"></div>
+      </div>
+
+      <div class="node inverter" data-info="عاكس هجين Hybrid Inverter">
+        <span class="label">Hybrid Inverter</span>
+        <div class="art" data-part="inverter"></div>
+      </div>
+
+      <div class="node wifi" data-info="وحدة مراقبة WIFI">
+        <span class="label">WIFI</span>
+        <div class="art" data-part="wifi"></div>
+      </div>
+
+      <div class="node battery" data-info="بطارية تخزين Battery">
+        <span class="label">Battery</span>
+        <div class="art" data-part="battery"></div>
+      </div>
+
+      <div class="node breaker-bot" id="brkBot" data-info="قاطع حماية AC للأحمال">
+        <span class="label">AC Breaker</span>
+        <div class="art" data-part="breaker"></div>
+      </div>
+
+      <div class="node loads" data-info="أحمال منزلية AC Load">
+        <span class="label">AC Load</span>
+        <div class="art" data-part="loads"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SVG_PARTS = {
+      pv: `<svg viewBox="0 0 180 280" width="100%"><rect x="8" y="6" width="164" height="268" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="5"/><g stroke="#60a5fa" stroke-width="1.5" fill="#1d4ed8"><rect x="18" y="16" width="44" height="248"/><rect x="68" y="16" width="44" height="248"/><rect x="118" y="16" width="44" height="248"/></g></svg>`,
+      breaker: `<svg viewBox="0 0 130 210" width="100%"><rect x="12" y="8" width="106" height="194" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="4"/><rect x="24" y="72" width="82" height="58" rx="8" fill="#dc2626" class="switch-bar"/></svg>`,
+      inverter: `<svg viewBox="0 0 320 340" width="100%"><polygon points="36,12 284,12 304,36 304,328 16,328 16,36" fill="#f8fafc" stroke="#334155" stroke-width="5"/><rect x="272" y="28" width="32" height="300" fill="#1e293b"/><rect x="92" y="96" width="136" height="150" rx="18" fill="#0f172a"/><rect x="114" y="118" width="92" height="52" rx="8" fill="#22c55e"/></svg>`,
+      wifi: `<svg viewBox="0 0 150 90" width="100%"><path d="M40 34 Q75 4 110 34 M52 44 Q75 24 98 44" fill="none" stroke="#0284c7" stroke-width="7" stroke-linecap="round"/><rect x="14" y="54" width="82" height="24" rx="6" fill="#334155"/><rect x="96" y="60" width="24" height="12" fill="#94a3b8"/></svg>`,
+      battery: `<svg viewBox="0 0 210 310" width="100%"><rect x="20" y="12" width="170" height="286" rx="16" fill="#f8fafc" stroke="#334155" stroke-width="5"/><rect x="64" y="56" width="82" height="130" rx="12" fill="#0f172a"/><line x1="105" y1="186" x2="105" y2="270" stroke="#dc2626" stroke-width="5"/><circle cx="105" cy="272" r="7" fill="#dc2626"/></svg>`,
+      loads: `<svg viewBox="0 0 230 160" width="100%"><rect x="10" y="12" width="62" height="136" rx="6" fill="#e2e8f0" stroke="#334155" stroke-width="3"/><rect x="145" y="18" width="74" height="56" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="3"/><circle cx="122" cy="112" r="36" fill="#cbd5e1" stroke="#334155" stroke-width="4"/><circle cx="122" cy="112" r="20" fill="#1e293b"/></svg>`
+    };
+
+    const STEPS = [
+      { ids: [], text: 'الخطوة 0 / 5: اضغط «تشغيل الشرح» أو «الخطوة التالية» لبدء التوصيل.' },
+      { ids: ['w1', 'w1b'], text: 'الخطوة 1 / 5: ربط الألواح الشمسية الثلاثة (PV Array 550W).' },
+      { ids: ['w2', 'w2b'], text: 'الخطوة 2 / 5: تمرير خطوط DC عبر القاطع إلى العاكس الهجين.' },
+      { ids: ['w3'], text: 'الخطوة 3 / 5: توصيل دونغل WIFI لمراقبة المنظومة.' },
+      { ids: ['w4', 'w4b'], text: 'الخطوة 4 / 5: ربط البطارية (+ / -) بالعاكس الهجين.' },
+      { ids: ['w5', 'w5b'], text: 'الخطوة 5 / 5: توصيل خرج AC عبر القاطع إلى الأحمال المنزلية.' }
+    ];
+
+    const ASSETS = {
+      pv: './assets/devices/pv.png',
+      breaker: './assets/devices/breaker.png',
+      inverter: './assets/devices/inverter.png',
+      wifi: './assets/devices/wifi.png',
+      battery: './assets/devices/battery.png',
+      loads: './assets/devices/loads.png'
+    };
+
+    document.querySelectorAll('.art').forEach((el) => {
+      const part = el.dataset.part;
+      el.innerHTML = SVG_PARTS[part] || '';
+      const img = new Image();
+      img.src = ASSETS[part];
+      img.style.width = '100%';
+      img.style.height = 'auto';
+      img.style.display = 'block';
+      img.onload = () => { el.innerHTML = ''; el.appendChild(img); };
+    });
+
+    let step = 0;
+    let timer = null;
+    let breakersOpen = false;
+
+    function renderStep() {
+      document.querySelectorAll('.wire').forEach((w) => w.classList.remove('done'));
+      for (let i = 1; i <= step; i++) {
+        STEPS[i].ids.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('done');
+        });
+      }
+      document.getElementById('stepText').textContent = STEPS[step].text;
+      const active = step >= 2 && !breakersOpen;
+      document.getElementById('powerText').textContent = active
+        ? 'القدرة المتوقعة: 1650W (3×550W) — التغذية نشطة'
+        : breakersOpen
+          ? 'القواطع مفتوحة — لا توجد تغذية'
+          : 'في انتظار اكتمال التوصيل';
+    }
+
+    function stopAuto() {
+      if (timer) { clearInterval(timer); timer = null; }
+      document.getElementById('playBtn').textContent = 'تشغيل الشرح';
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      stopAuto();
+      if (step < STEPS.length - 1) { step++; renderStep(); }
+    });
+
+    document.getElementById('playBtn').addEventListener('click', () => {
+      if (timer) { stopAuto(); return; }
+      if (step >= STEPS.length - 1) step = 0;
+      document.getElementById('playBtn').textContent = 'إيقاف';
+      timer = setInterval(() => {
+        if (step < STEPS.length - 1) { step++; renderStep(); }
+        else stopAuto();
+      }, 950);
+    });
+
+    document.getElementById('allBtn').addEventListener('click', () => {
+      stopAuto();
+      step = STEPS.length - 1;
+      renderStep();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      stopAuto();
+      step = 0;
+      renderStep();
+    });
+
+    document.getElementById('brkBtn').addEventListener('click', (e) => {
+      breakersOpen = !breakersOpen;
+      e.target.textContent = breakersOpen ? 'القواطع: مفتوحة' : 'القواطع: مغلقة';
+      e.target.classList.toggle('active', breakersOpen);
+      document.getElementById('brkTop').classList.toggle('off', breakersOpen);
+      document.getElementById('brkBot').classList.toggle('off', breakersOpen);
+      renderStep();
+    });
+
+    document.querySelectorAll('[data-info]').forEach((el) => {
+      el.addEventListener('click', () => {
+        document.getElementById('stepText').textContent = el.dataset.info;
+      });
+    });
+
+    renderStep();
+  </script>
+</body>
+</html>
